@@ -1,0 +1,11 @@
+[package]
+name = "dreamroot-core"
+description = "Maya Long Count, Calendar Round and Dreamspell math, plus the traced Maya day-sign glyphs. no_std, no dependencies."
+version.workspace = true
+edition.workspace = true
+license = "GPL-3.0-only AND CC-BY-2.5"
+repository.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+
+[dependencies]

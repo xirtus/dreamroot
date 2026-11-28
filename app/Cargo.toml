@@ -1,0 +1,19 @@
+[package]
+name = "dreamroot"
+description = "A planning calendar that lives in both the Maya and the Gregorian count"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+dreamroot-core = { path = "../crates/dreamroot-core" }
+eframe = { version = "0.37", default-features = false, features = ["accesskit", "default_fonts", "glow", "wayland", "x11"] }
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+dirs = "6"
+rfd = "0.15"
+egui = "0.37"
