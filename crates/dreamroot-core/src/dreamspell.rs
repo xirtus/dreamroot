@@ -96,6 +96,38 @@ impl Kin {
     }
 }
 
+/// The civil day nearest `near` that has kin `kin`: at most 130 days either
+/// way (131 across a 29 February, which repeats 28 February's kin).
+pub fn date_near(kin: Kin, near: CivilDate) -> Option<CivilDate> {
+    let have = Kin::from_date(near).number() as i64;
+    let mut step = (kin.number() as i64 - have).rem_euclid(260);
+    if step > 130 { step -= 260; }
+    let mut d = near.add_days(step)?;
+    // A 29 February between them shifts the count by one day.
+    let dir = if step < 0 { -1 } else { 1 };
+    for _ in 0..2 {
+        if Kin::from_date(d) == kin && !(d.month == 2 && d.day == 29) { return Some(d); }
+        d = d.add_days(dir)?;
+    }
+    None
+}
+
+/// The 260 civil days of the Tzolk'in round that `day` is in, by kin:
+/// `out[n - 1]` is the date of Kin `n` (for a round that crosses 29 February,
+/// that day shares 28 February's kin and is left out).
+pub fn round(day: CivilDate) -> Option<[CivilDate; 260]> {
+    let k = Kin::from_date(day);
+    let first = date_near(Kin(1), day.add_days(1 - k.number() as i64)?)?;
+    let mut out = [first; 260];
+    let mut d = first;
+    for slot in out.iter_mut() {
+        if d.month == 2 && d.day == 29 { d = d.add_days(1)?; }
+        *slot = d;
+        d = d.add_days(1)?;
+    }
+    Some(out)
+}
+
 /// 29 Februaries before `year`-`month` (a month after February counts its
 /// own year's), from year 0.
 const fn leap_days_before(year: i64, month: u8) -> i64 {
@@ -134,6 +166,23 @@ mod tests {
         assert_eq!(k.wave_spell().seal_name(), "Yellow Human");
         assert_eq!((Kin::new(52).unwrap().castle(), Kin::new(53).unwrap().castle(), Kin::new(260).unwrap().castle()),
             (CASTLES[0], CASTLES[1], CASTLES[4]));
+    }
+    #[test]
+    fn rounds_and_nearest_days() {
+        let d = CivilDate::new(2026, 11, 28).unwrap();
+        let r = round(d).unwrap();
+        for (i, x) in r.iter().enumerate() { assert_eq!(Kin::from_date(*x).number() as usize, i + 1, "{x:?}"); }
+        assert_eq!(r[93], d);
+        // A round across 29 February 2028 still names each kin once.
+        let leap = round(CivilDate::new(2028, 2, 29).unwrap()).unwrap();
+        for (i, x) in leap.iter().enumerate() { assert_eq!(Kin::from_date(*x).number() as usize, i + 1); assert!(!(x.month == 2 && x.day == 29)); }
+        assert_eq!(date_near(Kin::new(100).unwrap(), d), d.add_days(6));
+        assert_eq!(date_near(Kin::new(90).unwrap(), d), d.add_days(-4));
+        for n in 1..=260u16 {
+            let k = Kin::new(n).unwrap();
+            let x = date_near(k, CivilDate::new(2028, 3, 10).unwrap()).unwrap();
+            assert_eq!(Kin::from_date(x), k);
+        }
     }
     #[test]
     fn oracle_of_kin_94() {
