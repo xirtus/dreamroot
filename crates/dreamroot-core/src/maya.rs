@@ -69,6 +69,46 @@ impl core::fmt::Display for LongCount {
 }
 
 pub const PLACE_NAMES: [&str; 5] = ["B'ak'tun", "K'atun", "Tun", "Winal", "K'in"];
+/// How many of each place make one of the place above it (b'ak'tun: 20 to a
+/// piktun; the present era turns at 13).
+pub const PLACE_SIZES: [u8; 5] = [20, 20, 20, 18, 20];
+/// Days in one of each place.
+pub const PLACE_DAYS: [i64; 5] = [BAKTUN_DAYS, KATUN_DAYS, TUN_DAYS, WINAL_DAYS, 1];
+
+/// Where one day stands in one Long Count cycle.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Cycle {
+    /// Which place (index into [`PLACE_NAMES`]): the cycle is one of this place.
+    pub place: usize,
+    /// Days of this cycle already behind the day (0 on its first day).
+    pub done: i64,
+    /// Days in the whole cycle.
+    pub length: i64,
+    /// Long Count days of the cycle's first day.
+    pub start: i64,
+}
+
+impl Cycle {
+    /// The day's cycles, longest first: the b'ak'tun it is in (144,000 days),
+    /// the k'atun (7,200), the tun (360), the winal (20) and the k'in (1).
+    pub const fn of(days: i64) -> [Cycle; 5] {
+        let mut out = [Cycle { place: 0, done: 0, length: 1, start: 0 }; 5];
+        let mut i = 0;
+        while i < 5 {
+            let length = PLACE_DAYS[i];
+            let done = days.rem_euclid(length);
+            out[i] = Cycle { place: i, done, length, start: days - done };
+            i += 1;
+        }
+        out
+    }
+    /// Which sub-place of this cycle the day is in, 0-based (the winal of a
+    /// tun, the tun of a k'atun, ...), and how many there are.
+    pub const fn step(self) -> (u8, u8) {
+        if self.place >= 4 { return (0, 1); }
+        ((self.done / PLACE_DAYS[self.place + 1]) as u8, PLACE_SIZES[self.place + 1])
+    }
+}
 
 /// The 260-day Tzolk'in: a number 1..=13 with one of twenty day names (`name` 0..=19, 0 = Imix).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -186,6 +226,18 @@ mod tests {
     use super::*;
     fn lc(b: u64, k: u8, t: u8, w: u8, i: u8) -> LongCount { LongCount { baktun: b, katun: k, tun: t, winal: w, kin: i } }
     fn day(y: i64, m: u8, d: u8) -> MayaDate { MayaDate::from_date(CivilDate::new(y, m, d).unwrap()).unwrap() }
+    #[test]
+    fn cycles_of_a_day() {
+        let days = lc(13, 0, 14, 2, 10).days().unwrap();
+        let c = Cycle::of(days);
+        assert_eq!((c[0].done, c[0].length), (14 * TUN_DAYS + 2 * WINAL_DAYS + 10, BAKTUN_DAYS));
+        assert_eq!(c[0].step(), (0, 20));
+        assert_eq!(c[1].step(), (14, 20));
+        assert_eq!(c[2].step(), (2, 18));
+        assert_eq!(c[3].step(), (10, 20));
+        assert_eq!((c[3].start, c[3].done), (days - 10, 10));
+        assert_eq!(c[4].step(), (0, 1));
+    }
 
     #[test]
     fn anchors() {

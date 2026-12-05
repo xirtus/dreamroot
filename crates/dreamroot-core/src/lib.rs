@@ -20,7 +20,7 @@ pub mod maya;
 
 pub use civil::{is_leap_year, CivilDate};
 pub use dreamspell::{Colour, Kin, Oracle};
-pub use maya::{Haab, LongCount, MayaDate, Tzolkin};
+pub use maya::{Cycle, Haab, LongCount, MayaDate, Tzolkin};
 
 /// Maya numerals for 0..=19 (a tone is 1..=13): the number of bars (fives)
 /// and dots (ones).
